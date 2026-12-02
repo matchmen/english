@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>英语记录器</title>
+<style>
+  :root{
+    --wx-green:#07c160;
+    --wx-green-dark:#06a852;
+    --bg:#ededed;
+    --card:#ffffff;
+    --text:#191919;
+    --sub:#888888;
+    --line:#e5e5e5;
+    --danger:#fa5151;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--text);
+    padding-bottom:calc(30px + env(safe-area-inset-bottom));
+  }
+  .navbar{
+    position:sticky;top:0;z-index:20;background:var(--card);
+    border-bottom:1px solid var(--line);
+    padding:14px 0 12px;text-align:center;
+  }
+  .navbar h1{font-size:17px;font-weight:600;}
+  .tabs{
+    display:flex;background:var(--card);border-bottom:1px solid var(--line);
+  }
+  .tabs button{
+    flex:1;border:0;background:transparent;padding:12px 0;font-size:15px;color:var(--sub);
+    cursor:pointer;position:relative;
+  }
+  .tabs button.active{color:var(--wx-green);font-weight:600;}
+  .tabs button.active::after{
+    content:"";position:absolute;left:50%;bottom:0;transform:translateX(-50%);
+    width:28px;height:3px;background:var(--wx-green);border-radius:2px;
+  }
+  .nav-tools{display:flex;align-items:center;gap:4px;padding-right:8px;}
+  .nav-tools button{
+    border:0;background:transparent;color:var(--wx-green);font-size:13px;
+    padding:6px 8px;cursor:pointer;white-space:nowrap;
+  }
+  .search{padding:10px 12px 6px;}
+  .search input{
+    width:100%;border:0;border-radius:8px;background:#fff;
+    padding:10px 14px;font-size:14px;outline:none;color:var(--text);
+  }
+  .count-tip{font-size:12px;color:var(--sub);padding:4px 14px 8px;}
+  .list{display:flex;flex-direction:column;gap:1px;background:var(--line);}
+  .item{
+    background:var(--card);padding:13px 14px;display:flex;gap:12px;
+  }
+  .avatar{
+    width:46px;height:46px;border-radius:8px;flex:0 0 46px;
+    display:flex;align-items:center;justify-content:center;
+    color:#fff;font-size:19px;font-weight:600;text-transform:uppercase;
+  }
+  .item-body{flex:1;min-width:0;}
+  .item-main{font-size:16px;font-weight:600;line-height:1.4;word-break:break-word;}
+  .item-mean{font-size:14px;color:var(--text);margin-top:4px;line-height:1.4;word-break:break-word;}
+  .item-note{font-size:12px;color:var(--sub);margin-top:4px;line-height:1.4;word-break:break-word;}
+  .item-foot{display:flex;align-items:center;justify-content:space-between;margin-top:10px;}
+  .view-count{font-size:12px;color:var(--wx-green);background:#eafaf1;border-radius:999px;padding:3px 10px;}
+  .actions{display:flex;flex-wrap:wrap;gap:8px;}
+  .act{
+    border:0;border-radius:8px;padding:7px 11px;font-size:13px;cursor:pointer;background:#f5f5f5;color:var(--text);
+    white-space:nowrap;flex-shrink:0;
+  }
+  .act.view{background:#eafaf1;color:var(--wx-green);}
+  .act.del{background:#fef0f0;color:var(--danger);}
+  .act.pin{background:#fff7ed;color:#f59e0b;}
+  .pin-flag{color:#f59e0b;margin-right:4px;}
+  .empty{text-align:center;color:var(--sub);padding:60px 20px;font-size:14px;}
+  .empty .big{font-size:38px;margin-bottom:10px;}
+  .fab{
+    position:fixed;right:18px;bottom:calc(28px + env(safe-area-inset-bottom));
+    width:56px;height:56px;border-radius:50%;background:var(--wx-green);
+    color:#fff;font-size:30px;line-height:1;border:0;cursor:pointer;
+    box-shadow:0 4px 12px rgba(7,193,96,.4);z-index:30;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .fab:active{background:var(--wx-green-dark);}
+  .mask{
+    position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40;
+    opacity:0;pointer-events:none;transition:opacity .2s;
+  }
+  .mask.show{opacity:1;pointer-events:auto;}
+  .sheet{
+    position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--card);
+    border-radius:16px 16px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));
+    transform:translateY(100%);transition:transform .25s;
+  }
+  .sheet.show{transform:translateY(0);}
+  .sheet-title{text-align:center;font-size:16px;font-weight:600;margin-bottom:14px;}
+  .field{margin-bottom:12px;}
+  .field label{display:block;font-size:13px;color:var(--sub);margin-bottom:6px;}
+  .field input,.field textarea{
+    width:100%;border:1px solid var(--line);border-radius:10px;padding:12px;
+    font-size:15px;background:#fafafa;outline:none;color:var(--text);font-family:inherit;
+  }
+  .field input:focus,.field textarea:focus{border-color:var(--wx-green);background:#fff;}
+  .field textarea{resize:vertical;min-height:64px;}
+  .sheet-btns{display:flex;gap:10px;margin-top:16px;}
+  .sheet-btns button{
+    flex:1;border:0;border-radius:12px;padding:13px 0;font-size:15px;font-weight:600;cursor:pointer;
+  }
+  .btn-cancel{background:#f2f2f2;color:var(--text);}
+  .btn-save{background:var(--wx-green);color:#fff;}
+  .dialog{
+    position:fixed;left:50%;top:50%;transform:translate(-50%,-45%) scale(.95);
+    width:78%;max-width:320px;background:var(--card);border-radius:14px;z-index:55;
+    padding:20px 18px 14px;opacity:0;pointer-events:none;transition:all .2s;
+  }
+  .dialog.show{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1);}
+  .dialog-title{text-align:center;font-size:16px;font-weight:600;}
+  .dialog-text{text-align:center;font-size:14px;color:var(--sub);margin:10px 0 18px;line-height:1.5;}
+  .dialog-btns{display:flex;gap:10px;}
+  .dialog-btns button{
+    flex:1;border:0;border-radius:10px;padding:12px 0;font-size:15px;font-weight:600;cursor:pointer;
+  }
+  .btn-danger{background:var(--danger);color:#fff;}
+  #toast{
+    position:fixed;left:50%;bottom:100px;transform:translateX(-50%);
+    background:rgba(0,0,0,.8);color:#fff;font-size:14px;padding:10px 18px;border-radius:999px;
+    opacity:0;pointer-events:none;transition:opacity .25s;z-index:60;white-space:nowrap;
+  }
+  #toast.show{opacity:1;}
+</style>
+</head>
+<body>
+  <nav class="tabs">
+    <button id="tabWord" class="active" onclick="switchTab('word')">单词本</button>
+    <button id="tabSentence" onclick="switchTab('sentence')">句子本</button>
+    <div class="nav-tools">
+      <button onclick="exportData()" title="导出备份">导出</button>
+      <button onclick="triggerImport()" title="导入备份">导入</button>
+    </div>
+  </nav>
+  <input type="file" id="importFile" accept="application/json,.json" style="display:none" onchange="handleImport(event)">
+  <div class="search">
+    <input id="inputSearch" type="text" placeholder="搜索…" oninput="renderList()">
+  </div>
+  <div class="count-tip" id="countTip"></div>
+  <div class="list" id="list"></div>
+  <button class="fab" onclick="openAdd()" aria-label="添加">+</button>
+  <div class="mask" id="mask" onclick="closeSheet()"></div>
+  <section class="sheet" id="sheet">
+    <div class="sheet-title" id="sheetTitle">添加</div>
+    <div class="field">
+      <label id="labelMain">单词</label>
+      <input id="inputMain" type="text" autocomplete="off">
+    </div>
+    <div class="field" id="fieldMean">
+      <label id="labelMean">释义 / 词性</label>
+      <input id="inputMean" type="text" autocomplete="off">
+    </div>
+    <div class="sheet-btns">
+      <button class="btn-cancel" onclick="closeSheet()">取消</button>
+      <button class="btn-save" onclick="submitRecord()">保存</button>
+    </div>
+  </section>
+  <div class="mask" id="cmask" onclick="cancelDelete()"></div>
+  <section class="dialog" id="cdialog">
+    <div class="dialog-title">删除记录</div>
+    <div class="dialog-text">确定删除这条记录吗？删除后不可恢复。</div>
+    <div class="dialog-btns">
+      <button class="btn-cancel" onclick="cancelDelete()">取消</button>
+      <button class="btn-danger" onclick="confirmDelete()">确认删除</button>
+    </div>
+  </section>
+<div id="toast"></div>
+<script>
+(function(){
+  var STORE_KEY = { word:'er_words', sentence:'er_sentence' };
+  var currentTab = 'word';
+  var editingId = null;
+  var AVATAR_COLORS = ['#07c160','#2563eb','#8b5cf6','#f59e0b','#ef4444','#06b6d4','#ec4899','#64748b'];
+  var memoryStore = {};
+  function lsGet(k){
+    try{ return localStorage.getItem(k); }
+    catch(e){ return (k in memoryStore) ? memoryStore[k] : null; }
+  }
+  function lsSet(k, v){
+    try{ localStorage.setItem(k, v); }
+    catch(e){ memoryStore[k] = v; }
+  }
+  function load(type){
+    var arr;
+    try{ arr = JSON.parse(lsGet(STORE_KEY[type])) || []; }
+    catch(e){ arr = []; }
+    if(!Array.isArray(arr)) arr = [];
+    arr.forEach(function(x){ x.pin = !!x.pin; x.count = x.count||0; if(!x.type) x.type = type; });
+    return arr;
+  }
+  function findById(list, id){
+    for(var i=0;i<list.length;i++){ if(list[i].id===id) return list[i]; }
+    return null;
+  }
+  function save(type, data){ lsSet(STORE_KEY[type], JSON.stringify(data)); }
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+  var toastTimer = null;
+  window.showToast = function(msg){
+    var t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 1400);
+  };
+  window.exportData = function(){
+    try{
+      var data = {
+        app:'english-recorder',
+        version:1,
+        exportedAt: Date.now(),
+        words: load('word'),
+        sentences: load('sentence')
+      };
+      var json = JSON.stringify(data, null, 2);
+      var blob = new Blob([json], {type:'application/json;charset=utf-8'});
+      var url = URL.createObjectURL(blob);
+      var d = new Date(), pad = function(n){ return n<10?'0'+n:''+n; };
+      var name = 'english-recorder-' + d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'.json';
+      var a = document.createElement('a');
+      a.href = url; a.download = name;
+      document.body.appendChild(a); a.click();
+      setTimeout(function(){ URL.revokeObjectURL(url); if(a.parentNode) a.parentNode.removeChild(a); }, 300);
+      showToast('已导出备份文件');
+    }catch(err){ showToast('导出失败：' + (err && err.message ? err.message : err)); }
+  };
+  window.triggerImport = function(){
+    var f = document.getElementById('importFile');
+    f.value = '';
+    f.click();
+  };
+  window.handleImport = function(event){
+    var file = event.target.files && event.target.files[0];
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      try{
+        var parsed = JSON.parse(reader.result);
+        var wordIn, sentIn;
+        if(Array.isArray(parsed)){
+          var all = splitByType(parsed, 'word');
+          wordIn = all.words; sentIn = all.sentences;
+        }else{
+          var rw = splitByType(extractList(parsed, 'words'), 'word');
+          var rs = splitByType(extractList(parsed, 'sentences'), 'sentence');
+          wordIn = rw.words.concat(rs.words);
+          sentIn = rw.sentences.concat(rs.sentences);
+        }
+        var nw = mergeList(load('word'), wordIn);
+        var ns = mergeList(load('sentence'), sentIn);
+        save('word', nw); save('sentence', ns);
+        renderList();
+        showToast('导入完成：单词 ' + nw.length + ' 条，句子 ' + ns.length + ' 条');
+      }catch(err){ showToast('导入失败：文件格式不正确'); }
+    };
+    reader.onerror = function(){ showToast('读取文件失败'); };
+    reader.readAsText(file, 'utf-8');
+  };
+  function extractList(parsed, key){
+    return (parsed && Array.isArray(parsed[key])) ? parsed[key] : [];
+  }
+  function splitByType(list, fallbackType){
+    var words = [], sentences = [];
+    (list || []).forEach(function(x){
+      if(!x || typeof x.main === 'undefined' || x.main === null || x.main === '') return;
+      var t = (x.type === 'word' || x.type === 'sentence') ? x.type : fallbackType;
+      x.type = t;
+      if(t === 'word') words.push(x); else sentences.push(x);
+    });
+    return { words: words, sentences: sentences };
+  }
+  function mergeList(cur, incoming){
+    var map = {};
+    cur.forEach(function(x){ if(x && x.id) map[x.id] = x; });
+    incoming.forEach(function(x){
+      if(!x.id) x.id = uid();
+      x.pin = !!x.pin; x.count = x.count || 0;
+      map[x.id] = x;
+    });
+    return Object.keys(map).map(function(k){ return map[k]; });
+  }
+  window.switchTab = function(tab){
+    currentTab = tab; editingId = null;
+    document.getElementById('tabWord').classList.toggle('active', tab==='word');
+    document.getElementById('tabSentence').classList.toggle('active', tab==='sentence');
+    closeSheet();
+    renderList();
+  };
+  window.openAdd = function(){
+    editingId = null;
+    document.getElementById('sheetTitle').textContent = currentTab==='word' ? '添加单词' : '添加句子';
+    setupFormFields();
+    document.getElementById('inputMain').value = '';
+    document.getElementById('inputMean').value = '';
+    openSheet();
+  };
+  function setupFormFields(){
+    var isWord = currentTab==='word';
+    document.getElementById('labelMain').textContent = isWord ? '单词' : '英文句子';
+    document.getElementById('inputMain').placeholder = isWord ? '请输入英文单词' : '请输入英文句子';
+    document.getElementById('labelMean').textContent = '释义 / 词性';
+    document.getElementById('fieldMean').style.display = isWord ? 'block' : 'none';
+  }
+  function openSheet(){
+    document.getElementById('mask').classList.add('show');
+    document.getElementById('sheet').classList.add('show');
+  }
+  window.closeSheet = function(){
+    document.getElementById('mask').classList.remove('show');
+    document.getElementById('sheet').classList.remove('show');
+    editingId = null;
+  };
+  window.submitRecord = function(){
+  try{
+    var main = document.getElementById('inputMain').value.trim();
+    var mean = document.getElementById('inputMean').value.trim();
+    if(!main){ showToast('请先填写内容'); return; }
+    var list = load(currentTab);
+    if(editingId){
+      var item = findById(list, editingId);
+      if(item){
+        item.main = main;
+        item.type = currentTab;
+        if(currentTab==='word'){ item.mean = mean; }
+        item.updatedAt = Date.now();
+      }
+      showToast('已保存修改');
+    }else{
+      var rec = { id:uid(), main:main, type:currentTab, count:0, pin:false, createdAt:Date.now() };
+      if(currentTab==='word'){ rec.mean = mean; }
+      list.unshift(rec);
+      showToast('已添加');
+    }
+    save(currentTab, list);
+    closeSheet();
+    renderList();
+  }catch(err){
+    showToast('保存失败：' + (err && err.message ? err.message : err));
+  }
+  };
+  window.addView = function(id){
+    var list = load(currentTab);
+    var item = findById(list, id);
+    if(item){
+      item.count = (item.count||0) + 1;
+      save(currentTab, list);
+      renderList();
+    }
+  };
+  window.togglePin = function(id){
+    var list = load(currentTab);
+    var idx = -1;
+    for(var i=0;i<list.length;i++){ if(list[i].id===id){ idx=i; break; } }
+    if(idx<0) return;
+    var row = list.splice(idx, 1)[0];
+    row.pin = true;
+    row.pinnedAt = Date.now();
+    list.unshift(row);
+    save(currentTab, list);
+    renderList();
+  };
+  window.startEdit = function(id){
+    var list = load(currentTab);
+    var item = findById(list, id);
+    if(!item) return;
+    editingId = id;
+    document.getElementById('sheetTitle').textContent = currentTab==='word' ? '编辑单词' : '编辑句子';
+    setupFormFields();
+    document.getElementById('inputMain').value = item.main;
+    document.getElementById('inputMean').value = item.mean || '';
+    openSheet();
+  };
+  var pendingDeleteId = null;
+  window.removeItem = function(id){
+    pendingDeleteId = id;
+    document.getElementById('cmask').classList.add('show');
+    document.getElementById('cdialog').classList.add('show');
+  };
+  function closeConfirm(){
+    document.getElementById('cmask').classList.remove('show');
+    document.getElementById('cdialog').classList.remove('show');
+  }
+  window.cancelDelete = function(){
+    pendingDeleteId = null;
+    closeConfirm();
+  };
+  window.confirmDelete = function(){
+    if(!pendingDeleteId) return;
+    var list = load(currentTab).filter(function(x){ return x.id!==pendingDeleteId; });
+    save(currentTab, list);
+    if(editingId===pendingDeleteId) closeSheet();
+    pendingDeleteId = null;
+    closeConfirm();
+    showToast('已删除');
+    renderList();
+  };
+  function avatarColor(str){
+    var h = 0;
+    for(var i=0;i<str.length;i++){ h = (h*31 + str.charCodeAt(i)) >>> 0; }
+    return AVATAR_COLORS[h % AVATAR_COLORS.length];
+  }
+  function fmtTime(ts){
+    if(!ts) return '';
+    var d = new Date(ts), pad = function(n){ return n<10 ? '0'+n : n; };
+    return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes());
+  }
+  window.renderList = function(){
+    var keyword = document.getElementById('inputSearch').value.trim().toLowerCase();
+    var list = load(currentTab);
+    if(keyword){
+      list = list.filter(function(x){
+        return (x.main+' '+(x.mean||'')).toLowerCase().indexOf(keyword)>-1;
+      });
+    }
+    list.sort(function(a,b){
+      var pa = a.pin?1:0, pb = b.pin?1:0;
+      if(pa!==pb) return pb-pa;
+      return (b.pinnedAt||0) - (a.pinnedAt||0);
+    });
+    var box = document.getElementById('list');
+    document.getElementById('countTip').textContent = '共 ' + list.length + ' 条';
+    if(list.length===0){
+      box.innerHTML = '<div class="empty"><div class="big">💬</div>' +
+        (keyword ? '没有找到匹配的记录' : '还没有记录，点右下角 + 添加') + '</div>';
+      return;
+    }
+    box.innerHTML = list.map(function(x){
+      var letter = escapeHtml(x.main.charAt(0));
+      var pinBtn = '<button class="act pin" onclick="togglePin(\''+x.id+'\')">置顶</button>';
+      var html = '<div class="item">' +
+        '<div class="avatar" style="background:'+avatarColor(x.main)+'">'+letter+'</div>' +
+        '<div class="item-body">' +
+          '<div class="item-main">'+escapeHtml(x.main)+'</div>';
+      if(currentTab==='word'){
+        if(x.mean) html += '<div class="item-mean">'+escapeHtml(x.mean)+'</div>';
+      }
+      html += '<div class="item-foot">' +
+        '<span class="view-count">👁 本条预览 '+(x.count||0)+' 次</span>' +
+        '<span class="actions">' +
+          '<button class="act view" onclick="addView(\''+x.id+'\')">预览 +1</button>' +
+          pinBtn +
+          '<button class="act" onclick="startEdit(\''+x.id+'\')">编辑</button>' +
+          '<button class="act del" onclick="removeItem(\''+x.id+'\')">删除</button>' +
+        '</span>' +
+      '</div>' +
+      '<div class="item-note">'+fmtTime(x.createdAt)+'</div>' +
+      '</div></div>';
+      return html;
+    }).join('');
+  };
+  function escapeHtml(str){
+    return String(str||'').replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+  renderList();
+})();
+</script>
+</body>
+</html>
