@@ -443,9 +443,9 @@
         if(x.mean) html += '<div class="item-mean">'+escapeHtml(x.mean)+'</div>';
       }
       html += '<div class="item-foot">' +
-        '<span class="view-count">👁 本条预览 '+(x.count||0)+' 次</span>' +
+        '<span class="view-count">'(x.count||0)' </span>' +
         '<span class="actions">' +
-          '<button class="act view" onclick="addView(\''+x.id+'\')">预览 +1</button>' +
+          '<button class="act view" onclick="addView(\''+x.id+'\')">预览</button>' +
           pinBtn +
           '<button class="act" onclick="startEdit(\''+x.id+'\')">编辑</button>' +
           '<button class="act del" onclick="removeItem(\''+x.id+'\')">删除</button>' +
